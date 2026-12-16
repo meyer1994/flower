@@ -29,7 +29,7 @@ export const appRouter = createTRPCRouter({
       .mutation(async ({ ctx }) => {
         const row = await ctx.db
           .insert(TCounter)
-          .values({ id: 'BANANA', count: 0 })
+          .values({ id: 'BANANA', count: 1 })
           .onConflictDoUpdate({
             target: [TCounter.id],
             set: { count: sql`${TCounter.count} + 1` },
