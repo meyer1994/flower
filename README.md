@@ -38,9 +38,16 @@ files.delete      mutation  protected
 ```bash
 pnpm install
 cp -v .env.example .env
+docker compose up -d          # SeaweedFS (local S3 on :9000, filer UI on :8888)
 pnpm db:migrate -- --local
 pnpm dev
 ```
+
+Files are stored in R2 in production and in SeaweedFS locally; the `flower`
+bucket is created on first start.
+
+During SSR, `$trpc` calls the router in-process (`app/plugins/trpc.server.ts`);
+in the browser it calls `/api/trpc` over HTTP (`app/plugins/trpc.client.ts`).
 
 ## Database
 

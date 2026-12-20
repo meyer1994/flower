@@ -8,7 +8,7 @@ Vue 3 + Nuxt 4 + tRPC template deployed on Cloudflare Workers with D1 (SQLite) a
 - **Backend**: tRPC, Drizzle ORM, H3
 - **Auth**: Better Auth (email/password)
 - **DB**: Cloudflare D1 (SQLite)
-- **Files**: S3-compatible storage (R2 / MinIO via `@aws-sdk`)
+- **Files**: S3-compatible storage (R2 in production, SeaweedFS locally, via `@aws-sdk`)
 - **Package Manager**: pnpm
 
 ## Structure
@@ -17,7 +17,7 @@ Vue 3 + Nuxt 4 + tRPC template deployed on Cloudflare Workers with D1 (SQLite) a
 ├── app/                      # Frontend (Vue/Nuxt)
 │   ├── components/           # AsyncData.vue
 │   ├── pages/                # routes (/, /signin, /profile, /dash/*)
-│   └── plugins/              # auth.ts, trpc.ts
+│   └── plugins/              # auth.ts, trpc.client.ts, trpc.server.ts
 ├── server/
 │   ├── api/
 │   │   ├── auth/[...all].ts  # Better Auth handler
@@ -27,6 +27,7 @@ Vue 3 + Nuxt 4 + tRPC template deployed on Cloudflare Workers with D1 (SQLite) a
 │   └── trpc/                 # appRouter (index.ts)
 ├── shared/                   # wrangler.d.ts, env.d.ts
 ├── auth.config.ts            # Better Auth CLI config
+├── docker-compose.yml        # SeaweedFS (local S3)
 ├── drizzle.config.ts
 └── wrangler.jsonc            # D1 + R2 bindings
 ```
@@ -71,6 +72,7 @@ files.delete      mutation  protected
 ```bash
 pnpm install
 cp -v .env.example .env
+docker compose up -d  # SeaweedFS: S3 on :9000, filer UI on :8888
 pnpm db:migrate -- --local
 pnpm dev              # Nuxt dev server (localhost:3000)
 pnpm build            # production build
@@ -192,6 +194,13 @@ export const appRouter = createTRPCRouter({
 const { $trpc } = useNuxtApp()
 ```
 
+`$trpc` is provided by two plugins with the same typed client:
+
+- `app/plugins/trpc.client.ts` — browser, calls `/api/trpc` over HTTP
+  (batched; `FormData` inputs go through a non-batched link)
+- `app/plugins/trpc.server.ts` — SSR, calls `appRouter` in-process via
+  `localLink` with a context built from the current request event
+
 **Always wrap tRPC calls in `useAsyncData`** — for both queries and mutations.
 
 ### Queries
@@ -304,7 +313,7 @@ const emits = defineEmits<{ submit: [e: Schema] }>()
 ## Links
 
 - [Nuxt](https://nuxt.com/docs) · [Nuxt UI](https://ui.nuxt.com/getting-started)
-- [tRPC](https://trpc.io/docs) · [tRPC-Nuxt](https://trpc-nuxt.pages.dev/setup/)
+- [tRPC](https://trpc.io/docs) · [SeaweedFS](https://github.com/seaweedfs/seaweedfs/wiki)
 - [Drizzle ORM](https://orm.drizzle.team/docs/overview) · [Cloudflare D1](https://developers.cloudflare.com/d1/)
 - [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/commands/)
 - [Better Auth](https://www.better-auth.com/docs)
